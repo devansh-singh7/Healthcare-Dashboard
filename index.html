@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Healthcare Dashboard – Jessica Taylor</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- React + ReactDOM (production UMD) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+  <!-- Babel standalone (to transpile JSX in-browser) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* =====================
+       CSS VARIABLES & RESET
+       ===================== */
+    :root {
+      --bg: #f6f7fb;
+      --card-bg: #ffffff;
+      --accent: #01b8aa;
+      --accent-light: #e8f8f7;
+      --text-primary: #072635;
+      --text-secondary: #707070;
+      --text-muted: #a0aab4;
+      --border: #e8ecef;
+      --systolic: #e66fd2;
+      --diastolic: #8c6fe6;
+      --green: #2dbe6c;
+      --red: #ff6b6b;
+      --yellow: #fbb040;
+      --nav-active-bg: #d8fcf7;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    /* ===================== NAV ===================== */
+    .top-nav {
+      background: #fff;
+      border-radius: 70px;
+      margin: 16px 24px 0;
+      padding: 10px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      position: sticky;
+      top: 16px;
+      z-index: 100;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--text-primary);
+    }
+
+    .nav-links { display: flex; gap: 2px; }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all .2s;
+      border: none;
+      background: none;
+      font-family: inherit;
+    }
+
+    .nav-link:hover { color: var(--text-primary); background: var(--bg); }
+    .nav-link.active { background: var(--nav-active-bg); color: var(--accent); }
+
+    .nav-right { display: flex; align-items: center; gap: 14px; }
+
+    .nav-user { display: flex; align-items: center; gap: 10px; }
+
+    .nav-user-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .nav-user-name { font-weight: 700; font-size: 13px; display: block; }
+    .nav-user-role { font-size: 11px; color: var(--text-secondary); }
+
+    .nav-divider { width: 1px; height: 28px; background: var(--border); }
+
+    .nav-icon-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-secondary);
+      transition: background .2s;
+    }
+    .nav-icon-btn:hover { background: var(--bg); }
+
+    /* ===================== LAYOUT ===================== */
+    .main-content {
+      display: grid;
+      grid-template-columns: 310px 1fr 260px;
+      gap: 18px;
+      padding: 18px 24px 24px;
+    }
+
+    /* ===================== PATIENT LIST ===================== */
+    .patients-panel {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 100px);
+    }
+
+    .patients-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 20px 14px;
+      flex-shrink: 0;
+    }
+
+    .patients-header h2 { font-size: 17px; font-weight: 700; }
+
+    .patients-list { overflow-y: auto; flex: 1; }
+
+    .patient-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      cursor: pointer;
+      transition: background .15s;
+    }
+
+    .patient-item:hover { background: var(--bg); }
+    .patient-item.active { background: var(--nav-active-bg); }
+
+    .patient-avatar {
+      width: 46px; height: 46px;
+      border-radius: 50%; object-fit: cover; flex-shrink: 0;
+    }
+
+    .patient-info { flex: 1; min-width: 0; }
+    .patient-name { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .patient-meta { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    .icon-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--text-muted); display: flex; align-items: center;
+    }
+
+    /* ===================== MIDDLE PANEL ===================== */
+    .middle-panel { display: flex; flex-direction: column; gap: 18px; }
+
+    .card { background: var(--card-bg); border-radius: var(--radius); padding: 20px; }
+
+    .card-title { font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+
+    /* BP Section */
+    .bp-section { background: #f4f0fe; border-radius: var(--radius); padding: 20px; }
+
+    .bp-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+
+    .bp-title { font-size: 17px; font-weight: 700; }
+
+    .bp-range-select {
+      border: none; background: none;
+      font-family: inherit; font-weight: 600; font-size: 13px;
+      color: var(--text-secondary); cursor: pointer;
+    }
+
+    .chart-wrapper { position: relative; height: 230px; }
+
+    .bp-legend { display: flex; gap: 28px; margin-top: 16px; align-items: flex-start; }
+
+    .bp-legend-item { display: flex; flex-direction: column; gap: 4px; }
+
+    .bp-dot-row { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+
+    .bp-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .bp-dot.sys { background: var(--systolic); }
+    .bp-dot.dia { background: var(--diastolic); }
+
+    .bp-value { font-size: 22px; font-weight: 800; margin-top: 2px; }
+
+    .bp-level { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 3px; margin-top: 2px; }
+
+    .bp-divider { width: 1px; background: rgba(0,0,0,0.12); align-self: stretch; }
+
+    /* Vitals */
+    .vitals-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+    .vital-card { border-radius: var(--radius-sm); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .vital-card.resp { background: #d8fcf7; }
+    .vital-card.temp { background: #ffe6f0; }
+    .vital-card.heart { background: #fff3d8; }
+
+    .vital-icon-wrap {
+      width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(255,255,255,0.55);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .vital-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+    .vital-value { font-size: 24px; font-weight: 800; line-height: 1; }
+    .vital-status { font-size: 12px; font-weight: 600; }
+
+    /* Diag table */
+    .diag-table { width: 100%; border-collapse: collapse; }
+    .diag-table th { font-size: 12px; font-weight: 700; color: var(--text-secondary); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    .diag-table td { padding: 11px 10px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .diag-table tr:last-child td { border-bottom: none; }
+    .diag-problem { font-weight: 700; }
+    .diag-desc { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+
+    .status-badge {
+      display: inline-block; padding: 4px 12px;
+      border-radius: 50px; font-size: 11px; font-weight: 700;
+    }
+    .status-badge.normal { background: #d8fcf7; color: #01b8aa; }
+    .status-badge.observation { background: #fff3d8; color: #e5a000; }
+    .status-badge.abnormal { background: #ffe6f0; color: #e2596c; }
+
+    /* ===================== RIGHT PANEL ===================== */
+    .right-panel { display: flex; flex-direction: column; gap: 18px; }
+
+    .profile-card {
+      background: var(--card-bg); border-radius: var(--radius); padding: 24px 20px;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+    }
+
+    .profile-avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; margin-bottom: 12px; }
+    .profile-name { font-size: 19px; font-weight: 800; margin-bottom: 2px; }
+
+    .profile-details { width: 100%; margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
+
+    .detail-row { display: flex; align-items: center; gap: 10px; text-align: left; }
+
+    .detail-icon {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--bg); display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; color: var(--text-secondary);
+    }
+
+    .detail-label { font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+    .detail-value { font-size: 13px; font-weight: 700; margin-top: 1px; }
+
+    .btn-show-all {
+      margin-top: 20px; padding: 10px 28px;
+      border: 2px solid var(--border); border-radius: 50px;
+      background: none; font-family: inherit; font-weight: 700; font-size: 13px;
+      cursor: pointer; transition: all .2s; color: var(--text-primary);
+    }
+    .btn-show-all:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Lab Results */
+    .lab-results-card { background: var(--card-bg); border-radius: var(--radius); padding: 20px; }
+
+    .lab-list { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+
+    .lab-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 8px; border-radius: var(--radius-sm); transition: background .15s;
+    }
+    .lab-item:hover { background: var(--bg); }
+    .lab-name { font-size: 13px; font-weight: 500; }
+
+    .dl-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--text-muted); display: flex; align-items: center;
+      transition: color .15s;
+    }
+    .dl-btn:hover { color: var(--accent); }
+
+    /* Loading */
+    .loading-screen {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; min-height: 100vh; gap: 16px;
+    }
+    .spinner {
+      width: 48px; height: 48px;
+      border: 4px solid var(--border); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-msg { color: #e2596c; font-weight: 600; text-align: center; padding: 20px; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* Responsive */
+    @media (max-width: 1100px) {
+      .main-content { grid-template-columns: 1fr 1fr; }
+      .right-panel { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 768px) {
+      .main-content { grid-template-columns: 1fr; }
+      .right-panel { grid-column: 1; display: flex; }
+      .top-nav { border-radius: 0; margin: 0; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    /* ============= API ============= */
+    async function fetchPatients() {
+      const creds = btoa('coalition:skills-test');
+      const res = await fetch('https://fedskillstest.coalitiontechnologies.workers.dev', {
+        headers: { Authorization: `Basic ${creds}` }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    /* ============= ICONS ============= */
+    const IconCalendar = () => (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+      </svg>
+    );
+
+    const IconUser = () => (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+      </svg>
+    );
+
+    const IconPhone = () => (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.12 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.82a16 16 0 0 0 6 6l.97-.97a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+      </svg>
+    );
+
+    const IconShield = () => (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+    );
+
+    const IconSearch = () => (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+    );
+
+    const IconDownload = () => (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+    );
+
+    const IconDots = () => (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
+      </svg>
+    );
+
+    const IconSettings = () => (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    );
+
+    /* ============= TOP NAV ============= */
+    function TopNav() {
+      return (
+        <nav className="top-nav">
+          <div className="nav-logo">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+              <circle cx="14" cy="14" r="14" fill="#01b8aa" opacity="0.15"/>
+              <path d="M14 7v14M7 14h14" stroke="#01b8aa" strokeWidth="2.5" strokeLinecap="round"/>
+            </svg>
+            HealthCare.
+          </div>
+
+          <div className="nav-links">
+            {[
+              { label: 'Overview', active: true },
+              { label: 'Patients' },
+              { label: 'Schedule' },
+              { label: 'Message' },
+              { label: 'Transactions' },
+            ].map(({ label, active }) => (
+              <button key={label} className={`nav-link ${active ? 'active' : ''}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="nav-right">
+            <div className="nav-user">
+              <img
+                src="https://images.rawpixel.com/image_800/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTA4L3Jhd3BpeGVsX29mZmljZV8zNF9waG90b19vZl9hX2RvY3Rvcl9pbl93aGl0ZV9jb2F0X3BvcnRyYWl0X18xXzBhNzM0N2Y4LTBkZGYtNGVhZC1hNGRhLWMxNDhkM2M0YzVlNS5qcGc.jpg"
+                alt="Dr. Jose Simmons"
+                className="nav-user-avatar"
+                onError={e => e.target.src = 'https://ui-avatars.com/api/?name=Dr+Jose+Simmons&background=072635&color=fff'}
+              />
+              <div>
+                <span className="nav-user-name">Dr. Jose Simmons</span>
+                <span className="nav-user-role">General Practitioner</span>
+              </div>
+            </div>
+            <div className="nav-divider"></div>
+            <button className="nav-icon-btn" title="Settings"><IconSettings /></button>
+            <button className="nav-icon-btn" title="Notifications">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+            </button>
+          </div>
+        </nav>
+      );
+    }
+
+    /* ============= PATIENT LIST ============= */
+    function PatientList({ patients, selected, onSelect }) {
+      return (
+        <div className="patients-panel">
+          <div className="patients-header">
+            <h2>Patients</h2>
+            <button className="icon-btn"><IconSearch /></button>
+          </div>
+          <div className="patients-list">
+            {patients.map(p => (
+              <div
+                key={p.name}
+                className={`patient-item ${selected === p.name ? 'active' : ''}`}
+                onClick={() => onSelect(p.name)}
+              >
+                <img
+                  src={p.profile_picture}
+                  alt={p.name}
+                  className="patient-avatar"
+                  onError={e => e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&background=01b8aa&color=fff`}
+                />
+                <div className="patient-info">
+                  <div className="patient-name">{p.name}</div>
+                  <div className="patient-meta">{p.gender}, {p.age}</div>
+                </div>
+                <button className="icon-btn"><IconDots /></button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    /* ============= BP CHART ============= */
+    function BPChart({ history }) {
+      const canvasRef = useRef(null);
+      const chartRef = useRef(null);
+      const [range, setRange] = useState('Last 6 months');
+
+      const MONTHS_ORDER = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+      const filtered = useMemo(() => {
+        const sorted = [...history].sort((a, b) => {
+          const ai = a.year * 12 + MONTHS_ORDER.indexOf(a.month);
+          const bi = b.year * 12 + MONTHS_ORDER.indexOf(b.month);
+          return ai - bi;
+        });
+        if (range === 'Last 3 months') return sorted.slice(-3);
+        if (range === 'Last year') return sorted.slice(-12);
+        return sorted.slice(-6);
+      }, [history, range]);
+
+      useEffect(() => {
+        if (!canvasRef.current) return;
+        if (chartRef.current) chartRef.current.destroy();
+
+        const labels = filtered.map(h => `${h.month.slice(0,3)}, ${h.year}`);
+        const sysData = filtered.map(h => h.blood_pressure?.systolic?.value ?? 0);
+        const diaData = filtered.map(h => h.blood_pressure?.diastolic?.value ?? 0);
+
+        chartRef.current = new Chart(canvasRef.current, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Systolic',
+                data: sysData,
+                borderColor: '#e66fd2',
+                pointBackgroundColor: '#e66fd2',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                tension: 0.45,
+                fill: false,
+                borderWidth: 2,
+              },
+              {
+                label: 'Diastolic',
+                data: diaData,
+                borderColor: '#8c6fe6',
+                pointBackgroundColor: '#8c6fe6',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                tension: 0.45,
+                fill: false,
+                borderWidth: 2,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#fff',
+                titleColor: '#072635',
+                bodyColor: '#707070',
+                borderColor: '#e8ecef',
+                borderWidth: 1,
+                padding: 12,
+                cornerRadius: 10,
+              },
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: '#707070', font: { size: 11, family: 'Manrope' } },
+                border: { display: false },
+              },
+              y: {
+                grid: { color: 'rgba(0,0,0,0.04)' },
+                ticks: { color: '#707070', font: { size: 11, family: 'Manrope' } },
+                border: { display: false },
+                min: 60,
+                max: 180,
+              },
+            },
+          },
+        });
+
+        return () => { if (chartRef.current) chartRef.current.destroy(); };
+      }, [filtered]);
+
+      const latest = filtered[filtered.length - 1];
+      const sysVal = latest?.blood_pressure?.systolic?.value ?? '--';
+      const sysLevel = latest?.blood_pressure?.systolic?.levels ?? '';
+      const diaVal = latest?.blood_pressure?.diastolic?.value ?? '--';
+      const diaLevel = latest?.blood_pressure?.diastolic?.levels ?? '';
+
+      const LevelArrow = ({ level }) => {
+        const l = (level || '').toLowerCase();
+        if (l.includes('higher') || l.includes('high above')) return <span>↑</span>;
+        if (l.includes('lower') || l.includes('lower than')) return <span>↓</span>;
+        return null;
+      };
+
+      return (
+        <div className="bp-section">
+          <div className="bp-header">
+            <h2 className="bp-title">Diagnosis History</h2>
+            <select
+              className="bp-range-select"
+              value={range}
+              onChange={e => setRange(e.target.value)}
+            >
+              <option>Last 6 months</option>
+              <option>Last 3 months</option>
+              <option>Last year</option>
+            </select>
+          </div>
+
+          <div className="chart-wrapper">
+            <canvas ref={canvasRef}></canvas>
+          </div>
+
+          <div className="bp-legend">
+            <div className="bp-legend-item">
+              <div className="bp-dot-row">
+                <div className="bp-dot sys" /><span>Systolic</span>
+              </div>
+              <div className="bp-value">{sysVal}</div>
+              <div className="bp-level">
+                <LevelArrow level={sysLevel} />
+                {sysLevel}
+              </div>
+            </div>
+
+            <div className="bp-divider"></div>
+
+            <div className="bp-legend-item">
+              <div className="bp-dot-row">
+                <div className="bp-dot dia" /><span>Diastolic</span>
+              </div>
+              <div className="bp-value">{diaVal}</div>
+              <div className="bp-level">
+                <LevelArrow level={diaLevel} />
+                {diaLevel}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ============= VITALS ============= */
+    function Vitals({ history }) {
+      const latest = [...history].sort((a, b) => {
+        const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        return (b.year * 12 + MONTHS.indexOf(b.month)) - (a.year * 12 + MONTHS.indexOf(a.month));
+      })[0];
+
+      if (!latest) return null;
+
+      const resp = latest.respiratory_rate?.value ?? '--';
+      const respLevel = latest.respiratory_rate?.levels ?? 'Normal';
+      const temp = latest.temperature?.value ?? '--';
+      const tempLevel = latest.temperature?.levels ?? 'Normal';
+      const heart = latest.heart_rate?.value ?? '--';
+      const heartLevel = latest.heart_rate?.levels ?? 'Normal';
+
+      const getColor = (level) => {
+        const l = (level || '').toLowerCase();
+        if (l.includes('high')) return '#e2596c';
+        if (l.includes('low')) return '#e5a000';
+        return '#2dbe6c';
+      };
+
+      return (
+        <div className="vitals-grid">
+          <div className="vital-card resp">
+            <div className="vital-icon-wrap">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#01b8aa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
+                <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                <line x1="9" y1="9" x2="9.01" y2="9"/>
+                <line x1="15" y1="9" x2="15.01" y2="9"/>
+              </svg>
+            </div>
+            <div className="vital-label">Respiratory Rate</div>
+            <div className="vital-value">{resp} bpm</div>
+            <div className="vital-status" style={{ color: getColor(respLevel) }}>{respLevel}</div>
+          </div>
+
+          <div className="vital-card temp">
+            <div className="vital-icon-wrap">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#e2596c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+              </svg>
+            </div>
+            <div className="vital-label">Temperature</div>
+            <div className="vital-value">{temp}°F</div>
+            <div className="vital-status" style={{ color: getColor(tempLevel) }}>{tempLevel}</div>
+          </div>
+
+          <div className="vital-card heart">
+            <div className="vital-icon-wrap">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="#fbb040">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+            </div>
+            <div className="vital-label">Heart Rate</div>
+            <div className="vital-value">{heart} bpm</div>
+            <div className="vital-status" style={{ color: getColor(heartLevel) }}>{heartLevel}</div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ============= DIAGNOSTIC LIST ============= */
+    function DiagnosticList({ patient }) {
+      const list = patient.diagnostic_list || [];
+
+      const getStatusClass = (status) => {
+        const s = (status || '').toLowerCase();
+        if (s.includes('normal') || s.includes('cured')) return 'normal';
+        if (s.includes('observation') || s.includes('follow') || s.includes('recov')) return 'observation';
+        return 'abnormal';
+      };
+
+      return (
+        <div className="card">
+          <h2 className="card-title">Diagnostic List</h2>
+          <table className="diag-table">
+            <thead>
+              <tr>
+                <th>Problem / Diagnosis</th>
+                <th>Description</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((d, i) => (
+                <tr key={i}>
+                  <td><div className="diag-problem">{d.name}</div></td>
+                  <td><div className="diag-desc">{d.description}</div></td>
+                  <td>
+                    <span className={`status-badge ${getStatusClass(d.status)}`}>{d.status}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+
+    /* ============= PATIENT PROFILE ============= */
+    function PatientProfile({ patient }) {
+      return (
+        <div className="profile-card">
+          <img
+            src={patient.profile_picture}
+            alt={patient.name}
+            className="profile-avatar"
+            onError={e => e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(patient.name)}&background=01b8aa&color=fff&size=200`}
+          />
+          <div className="profile-name">{patient.name}</div>
+
+          <div className="profile-details">
+            {[
+              { icon: <IconCalendar />, label: 'Date Of Birth', value: patient.date_of_birth },
+              { icon: <IconUser />, label: 'Gender', value: patient.gender },
+              { icon: <IconPhone />, label: 'Contact Info', value: patient.phone_number },
+              { icon: <IconPhone />, label: 'Emergency Contacts', value: patient.emergency_contact },
+              { icon: <IconShield />, label: 'Insurance Provider', value: patient.insurance_type },
+            ].map(({ icon, label, value }) => (
+              <div className="detail-row" key={label}>
+                <div className="detail-icon">{icon}</div>
+                <div>
+                  <div className="detail-label">{label}</div>
+                  <div className="detail-value">{value || '--'}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <button className="btn-show-all">Show All Information</button>
+        </div>
+      );
+    }
+
+    /* ============= LAB RESULTS ============= */
+    function LabResults({ patient }) {
+      const labs = patient.lab_results || [];
+      return (
+        <div className="lab-results-card">
+          <h2 className="card-title">Lab Results</h2>
+          <ul className="lab-list">
+            {labs.map((lab, i) => (
+              <li className="lab-item" key={i}>
+                <span className="lab-name">{lab}</span>
+                <button className="dl-btn" title="Download"><IconDownload /></button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    }
+
+    /* ============= APP ============= */
+    function App() {
+      const [patients, setPatients] = useState([]);
+      const [selected, setSelected] = useState('Jessica Taylor');
+      const [loading, setLoading] = useState(true);
+      const [error, setError] = useState(null);
+
+      useEffect(() => {
+        fetchPatients()
+          .then(data => { setPatients(data); setLoading(false); })
+          .catch(err => { setError(err.message); setLoading(false); });
+      }, []);
+
+      if (loading) {
+        return (
+          <div className="loading-screen">
+            <div className="spinner" />
+            <p style={{ color: '#707070', fontWeight: 600 }}>Loading patient data…</p>
+          </div>
+        );
+      }
+
+      if (error) {
+        return (
+          <div className="loading-screen">
+            <p className="error-msg">Failed to load data: {error}</p>
+            <p style={{ color: '#707070', fontSize: 13, marginTop: 8 }}>Check your network connection or CORS settings.</p>
+          </div>
+        );
+      }
+
+      const jessica = patients.find(p => p.name === 'Jessica Taylor');
+
+      return (
+        <div>
+          <TopNav />
+          <div className="main-content">
+            {/* Left: Patient list */}
+            <PatientList patients={patients} selected={selected} onSelect={setSelected} />
+
+            {/* Middle: History + Diagnostics */}
+            <div className="middle-panel">
+              {jessica && (
+                <>
+                  <div>
+                    <BPChart history={jessica.diagnosis_history || []} />
+                    <div style={{ marginTop: 18 }}>
+                      <Vitals history={jessica.diagnosis_history || []} />
+                    </div>
+                  </div>
+                  <DiagnosticList patient={jessica} />
+                </>
+              )}
+            </div>
+
+            {/* Right: Profile + Labs */}
+            <div className="right-panel">
+              {jessica && (
+                <>
+                  <PatientProfile patient={jessica} />
+                  <LabResults patient={jessica} />
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
